@@ -1891,7 +1891,7 @@ function renderTlog(){
   const active = k => { const l = logs[k]; return !!l && (reps(l) || n(l.walk) > 0 || n(l.st) > 0); };
   const t = iso(new Date()), l = logs[t] || {};
   let streak = 0, k = active(t) ? t : add(t, -1); while (active(k)){ streak++; k = add(k, -1); }
-  const DN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], plan = ((T.plan || {})[DN[day(t).getDay()]]) || [];
+  const DN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], plan = ((T.plan || {})[l.as || DN[day(t).getDay()]]) || [];
   const done = plan.filter(e => ((l.ex || {})[e.id] || {}).s && l.ex[e.id].s.some(s => s && n(s[1]))).length;
   const ci = (l.hr || []).filter(r => r.src !== 'health').length + (l.bp || []).length + (l.mood || []).length + (l.sleep && (has(l.sleep.h) || l.sleep.q) ? 1 : 0)
     + ((T.body || []).some(b => b && b.d === t) ? 1 : 0) + Object.values(l.meds || {}).filter(Boolean).length;
@@ -1907,7 +1907,7 @@ function renderTlog(){
     h('div', {class:'tl-streak'}, h('b', {}, String(streak)), h('span', {}, streak === 1 ? 'day in a row' : 'days in a row' + (active(t) ? '' : ' · log something today'))),
     h('div', {class:'tl-chk'},
       chk('Check-in', ci ? '✓' : '–', ci > 0),
-      chk('Lifts', plan.length ? done + '/' + plan.length : 'Rest', plan.length > 0 && done === plan.length),
+      chk('Lifts', l.skip ? 'Skipped' : plan.length ? done + '/' + plan.length : 'Rest', !l.skip && plan.length > 0 && done === plan.length),
       chk('Walk', n(l.walk) + ' min', n(l.walk) >= 15),
       chk('Stretch', n(l.st) * 15 + ' min', n(l.st) >= 1)),
     h('div', {class:'sc-stats'},
