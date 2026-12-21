@@ -204,6 +204,19 @@ a.sc:active{background:var(--panel-2)}
 .fs{min-height:32px;padding:4px 12px;font-size:13px;background:var(--panel)}
 .fs svg{width:14px;height:14px}
 
+/* Training Log card */
+a.tlog{text-decoration:none;color:inherit}
+a.tlog:active{background:var(--panel-2)}
+.tlog .go-link{font-size:14px;font-weight:500;color:var(--accent-text)}
+.tl-streak{display:flex;align-items:baseline;gap:10px}
+.tl-streak b{font-size:44px;font-weight:300;letter-spacing:-.02em;line-height:1}
+.tl-streak span{font-size:14px;color:var(--muted)}
+.tl-chk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tl-chk div{border-radius:12px;padding:8px 6px;text-align:center;background:var(--panel-2);font-size:12px;color:var(--muted);min-width:0}
+.tl-chk b{display:block;font-size:15px;font-weight:500;color:var(--fg,inherit)}
+.tl-chk .ok{box-shadow:inset 0 0 0 1.5px var(--ok)}
+.tl-chk .ok b{color:var(--ok)}
+
 /* Penn State */
 .psu-top{display:flex;align-items:center;gap:16px}
 .tl-psu{width:72px;height:72px}.tl-psu .tl-badge{font-size:16px}
@@ -971,6 +984,10 @@ html.vp-phone .toast{left:50%}
         <div id="sccurve"></div>
         <div class="sc-stats" id="scstats"></div>
         <div class="sub" id="scstamp"></div>
+      </a>
+          <a class="tile tlog" id="tlog" href="https://rvannederynen18.github.io/ryans-training-log/" target="_blank" rel="noopener" aria-label="Open Training Log">
+        <div class="th"><h2>Training Log</h2><span class="go-link">Open ↗</span></div>
+        <div id="tlogbody"><span class="sub">Open your training log to start. Your streak, today’s checklist and latest readings show here.</span></div>
       </a>
         </div>
         <div class="col">
@@ -1874,6 +1891,49 @@ function renderPsu(p){
     news.append(h('li',{}, h('a',{href:u, target:'_blank', rel:'noopener'}, n.title, n.source ? h('small',{}, n.source) : null))); });
 }
 
+/* ---------- Training Log widget ---------- */
+const TLOG_URL = 'https://rvannederynen18.github.io/ryans-training-log/';
+function renderTlog(){
+  const body = $('tlogbody'); if (!body) return;
+  let T = null; try { T = JSON.parse(localStorage.getItem('saltIron.v1') || 'null'); } catch {}
+  const logs = T && T.logs && typeof T.logs === 'object' ? T.logs : null;
+  if (!logs || !Object.keys(logs).length){
+    body.replaceChildren(h('span',{class:'sub'}, location.protocol === 'file:' ? 'Open your training log. Its numbers show here when RV-1 is opened from the website.' : 'Open your training log to start. Your streak, today’s checklist and latest readings show here.'));
+    return; }
+  const n = v => parseFloat(v) || 0, has = v => v !== '' && v != null;
+  const iso = d => d.toLocaleDateString('en-CA'), day = s => new Date(s + 'T00:00:00');
+  const add = (s, k) => { const d = day(s); d.setDate(d.getDate() + k); return iso(d); };
+  const reps = l => Object.values(l.ex || {}).some(o => (o.s || []).some(s => s && n(s[1])));
+  const active = k => { const l = logs[k]; return !!l && (reps(l) || n(l.walk) > 0 || n(l.st) > 0); };
+  const t = iso(new Date()), l = logs[t] || {};
+  let streak = 0, k = active(t) ? t : add(t, -1); while (active(k)){ streak++; k = add(k, -1); }
+  const DN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], plan = ((T.plan || {})[DN[day(t).getDay()]]) || [];
+  const done = plan.filter(e => ((l.ex || {})[e.id] || {}).s && l.ex[e.id].s.some(s => s && n(s[1]))).length;
+  const ci = (l.hr || []).length + (l.bp || []).length + (l.mood || []).length + (l.sleep && (has(l.sleep.h) || l.sleep.q) ? 1 : 0);
+  const keys = Object.keys(logs).filter(x => x <= t).sort().reverse();
+  let bp = null, hr = null; for (const x of keys){ const L = logs[x];
+    if (!bp && (L.bp || []).length) bp = L.bp[L.bp.length - 1];
+    if (!hr) hr = (L.hr || []).find(r => r.c === 'Morning') || null;
+    if (bp && hr) break; }
+  const pains = keys.filter(x => x >= add(t, -6)).map(x => logs[x]).filter(L => has(L.pain)).map(L => n(L.pain));
+  const pain = pains.length ? Math.round(pains.reduce((a, b) => a + b, 0) / pains.length * 10) / 10 : null;
+  const chk = (label, val, ok) => h('div', {class: ok ? 'ok' : ''}, h('b', {}, val), label);
+  body.replaceChildren(
+    h('div', {class:'tl-streak'}, h('b', {}, String(streak)), h('span', {}, streak === 1 ? 'day in a row' : 'days in a row' + (active(t) ? '' : ' · log something today'))),
+    h('div', {class:'tl-chk'},
+      chk('Check-in', ci ? '✓' : '–', ci > 0),
+      chk('Lifts', plan.length ? done + '/' + plan.length : 'Rest', plan.length > 0 && done === plan.length),
+      chk('Walk', n(l.walk) + ' min', n(l.walk) >= 15),
+      chk('Stretch', n(l.st) * 15 + ' min', n(l.st) >= 1)),
+    h('div', {class:'sc-stats'},
+      h('div', {}, h('small', {}, 'Blood pressure'), h('b', {}, bp ? bp.s + '/' + bp.d : '—')),
+      h('div', {}, h('small', {}, 'Morning HR'), h('b', {}, hr ? hr.b + ' bpm' : '—')),
+      h('div', {}, h('small', {}, 'Pain, 7 days'), h('b', {}, pain == null ? '—' : pain + '/10'))));
+}
+renderTlog();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) renderTlog(); });
+window.addEventListener('storage', e => { if (e.key === 'saltIron.v1') renderTlog(); });
+
 /* ---------- SurfCast widget ---------- */
 const parseLocal = t => { const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(t || ''); return m ? new Date(+m[1], m[2]-1, +m[3], +m[4], +m[5]) : null; };
 const hm = d => d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
@@ -2641,6 +2701,12 @@ function migrateLinks(){
     /* DoorDash in My apps */
     const mine6 = L.groups.find(g => g.id === 'g0' || g.id === 'gmyapps' || /^my apps$/i.test(g.name || ''));
     if (mine6 && !(mine6.links || []).some(l => /doordash\.com/i.test(l.url))) (mine6.links ||= []).push({id: uid(), name: 'DoorDash', url: 'https://www.doordash.com/'}); }
+  if (!L.v7links){ L.v7links = true; changed = true;
+    /* Training Log in My apps, right after SurfCast */
+    const mine7 = L.groups.find(g => g.id === 'g0' || g.id === 'gmyapps' || /^my apps$/i.test(g.name || ''));
+    const u7 = 'https://rvannederynen18.github.io/ryans-training-log/';
+    if (mine7 && !(mine7.links || []).some(l => l.url === u7)){ const a = (mine7.links ||= []), i = a.findIndex(l => /surf-cast/i.test(l.url || ''));
+      a.splice(i < 0 ? a.length : i + 1, 0, {id: uid(), name: 'Training Log', url: u7}); } }
   if (!L.v5links){ L.v5links = true; changed = true;
     /* Ring and Alexa in My apps */
     const mine5 = L.groups.find(g => g.id === 'g0' || g.id === 'gmyapps' || /^my apps$/i.test(g.name || ''));
@@ -2660,7 +2726,7 @@ function migrateLinks(){
     if (mine && !(mine.links || []).some(l => /linkedin\.com/.test(l.url))) (mine.links ||= []).push({id: uid(), name:'LinkedIn', url:'https://www.linkedin.com/'}); }
   return changed;
 }
-const MYAPPS = [['SurfCast','https://rvannederynen18.github.io/Surf-Cast/'],['Learning Den','https://rvannederynen18.github.io/Learning-Den/'],
+const MYAPPS = [['SurfCast','https://rvannederynen18.github.io/Surf-Cast/'],['Training Log','https://rvannederynen18.github.io/ryans-training-log/'],['Learning Den','https://rvannederynen18.github.io/Learning-Den/'],
   ['CV-1','https://rvannederynen18.github.io/Learning-Den/cv-1.html'],['HV-1','https://rvannederynen18.github.io/Learning-Den/hv-1.html']];
 /* Adds SurfCast, Learning Den, CV-1 and HV-1 once, into the existing "My apps" group if there is one; merges any duplicate "My apps" groups. */
 function fixMyApps(L){
@@ -3823,7 +3889,7 @@ bootGh();
    golf, beach, sky, traffic, gas, markets, reading list, history,
    data status and update notice
    ===================================================================== */
-const RV1_VERSION = '2026.11.02.0944';
+const RV1_VERSION = '2026.12.21.0944';
 const ST = {};
 function stat(src, ok, msg){ ST[src] = {ok: !!ok, msg: msg || '', at: Date.now()}; renderStatus(); }
 const STATUS_SRC = [['store','Saving in this browser'],['espn','Scores & standings (ESPN)'],['minor','Icemen & Jumbo Shrimp'],['weather','Weather & golf forecast'],['marine','Tides & surf'],['beach','Rip current forecast (NWS)'],['alerts','Weather alerts (NWS)'],
