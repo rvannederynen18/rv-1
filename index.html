@@ -1909,11 +1909,12 @@ function renderTlog(){
   let streak = 0, k = active(t) ? t : add(t, -1); while (active(k)){ streak++; k = add(k, -1); }
   const DN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], plan = ((T.plan || {})[DN[day(t).getDay()]]) || [];
   const done = plan.filter(e => ((l.ex || {})[e.id] || {}).s && l.ex[e.id].s.some(s => s && n(s[1]))).length;
-  const ci = (l.hr || []).length + (l.bp || []).length + (l.mood || []).length + (l.sleep && (has(l.sleep.h) || l.sleep.q) ? 1 : 0);
+  const ci = (l.hr || []).filter(r => r.src !== 'health').length + (l.bp || []).length + (l.mood || []).length + (l.sleep && (has(l.sleep.h) || l.sleep.q) ? 1 : 0)
+    + ((T.body || []).some(b => b && b.d === t) ? 1 : 0) + Object.values(l.meds || {}).filter(Boolean).length;
   const keys = Object.keys(logs).filter(x => x <= t).sort().reverse();
   let bp = null, hr = null; for (const x of keys){ const L = logs[x];
     if (!bp && (L.bp || []).length) bp = L.bp[L.bp.length - 1];
-    if (!hr) hr = (L.hr || []).find(r => r.c === 'Morning') || null;
+    if (!hr) hr = (L.hr || []).find(r => r.c === 'Morning') || (L.hr || []).find(r => r.c === 'Resting (Watch)') || null;
     if (bp && hr) break; }
   const pains = keys.filter(x => x >= add(t, -6)).map(x => logs[x]).filter(L => has(L.pain)).map(L => n(L.pain));
   const pain = pains.length ? Math.round(pains.reduce((a, b) => a + b, 0) / pains.length * 10) / 10 : null;
@@ -1927,7 +1928,7 @@ function renderTlog(){
       chk('Stretch', n(l.st) * 15 + ' min', n(l.st) >= 1)),
     h('div', {class:'sc-stats'},
       h('div', {}, h('small', {}, 'Blood pressure'), h('b', {}, bp ? bp.s + '/' + bp.d : '—')),
-      h('div', {}, h('small', {}, 'Morning HR'), h('b', {}, hr ? hr.b + ' bpm' : '—')),
+      h('div', {}, h('small', {}, hr && hr.c === 'Resting (Watch)' ? 'Resting HR' : 'Morning HR'), h('b', {}, hr ? hr.b + ' bpm' : '—')),
       h('div', {}, h('small', {}, 'Pain, 7 days'), h('b', {}, pain == null ? '—' : pain + '/10'))));
 }
 renderTlog();
@@ -3889,7 +3890,7 @@ bootGh();
    golf, beach, sky, traffic, gas, markets, reading list, history,
    data status and update notice
    ===================================================================== */
-const RV1_VERSION = '2026.12.21.0944';
+const RV1_VERSION = '2026.12.21.1219';
 const ST = {};
 function stat(src, ok, msg){ ST[src] = {ok: !!ok, msg: msg || '', at: Date.now()}; renderStatus(); }
 const STATUS_SRC = [['store','Saving in this browser'],['espn','Scores & standings (ESPN)'],['minor','Icemen & Jumbo Shrimp'],['weather','Weather & golf forecast'],['marine','Tides & surf'],['beach','Rip current forecast (NWS)'],['alerts','Weather alerts (NWS)'],
