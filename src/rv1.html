@@ -1913,7 +1913,7 @@ function renderTlog(){
     h('div', {class:'sc-stats'},
       h('div', {}, h('small', {}, 'Blood pressure'), h('b', {}, bp ? bp.s + '/' + bp.d : '—')),
       h('div', {}, h('small', {}, hr && hr.c === 'Resting (Watch)' ? 'Resting HR' : 'Morning HR'), h('b', {}, hr ? hr.b + ' bpm' : '—')),
-      h('div', {}, h('small', {}, 'Pain, 7 days'), h('b', {}, pain == null ? '—' : pain + '/10'))));
+      h('div', {}, h('small', {}, 'Tightness, 7 days'), h('b', {}, pain == null ? '—' : pain + '/10'))));
 }
 renderTlog();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) renderTlog(); });
