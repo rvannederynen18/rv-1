@@ -195,6 +195,7 @@ a.tlog:active{background:var(--panel-2)}
 .tl-streak{display:flex;align-items:baseline;gap:10px}
 .tl-streak b{font-size:44px;font-weight:300;letter-spacing:-.02em;line-height:1}
 .tl-streak span{font-size:14px;color:var(--muted)}
+.tl-streak .tl-lv{margin-left:auto;text-align:right}.tl-lv strong{display:block;font-size:20px;font-weight:600;color:var(--ink,inherit)}.tl-lv small{font-size:12px;color:var(--muted)}
 .tl-chk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .tl-chk div{border-radius:12px;padding:8px 6px;text-align:center;background:var(--panel-2);font-size:12px;color:var(--muted);min-width:0}
 .tl-chk b{display:block;font-size:15px;font-weight:500;color:var(--fg,inherit)}
@@ -1902,9 +1903,12 @@ function renderTlog(){
     if (bp && hr) break; }
   const pains = keys.filter(x => x >= add(t, -6)).map(x => logs[x]).filter(L => has(L.pain)).map(L => n(L.pain));
   const pain = pains.length ? Math.round(pains.reduce((a, b) => a + b, 0) / pains.length * 10) / 10 : null;
+  const TI = ['Foundation','Stable','Build','Strong','Solid','Power','Athletic','Advanced','Peak','Elite'], L = T.lv;
+  let lvn = 0; if (L && L.start && t >= L.start){ lvn = 1; (L.hist || []).forEach(x => { if (x.from <= t) lvn = x.n; }); }
+  const lvTxt = L ? (lvn ? ['Level ' + lvn, TI[Math.min(9, Math.floor((lvn - 1) / 10))]] : ['Starter week', 'walk and stretch']) : null;
   const chk = (label, val, ok) => h('div', {class: ok ? 'ok' : ''}, h('b', {}, val), label);
   body.replaceChildren(
-    h('div', {class:'tl-streak'}, h('b', {}, String(streak)), h('span', {}, streak === 1 ? 'day in a row' : 'days in a row' + (active(t) ? '' : ' · log something today'))),
+    h('div', {class:'tl-streak'}, h('b', {}, String(streak)), h('span', {}, streak === 1 ? 'day in a row' : 'days in a row' + (active(t) ? '' : ' · log something today')), lvTxt ? h('span', {class:'tl-lv'}, h('strong', {}, lvTxt[0]), h('small', {}, lvTxt[1])) : ''),
     h('div', {class:'tl-chk'},
       chk('Check-in', ci ? '✓' : '–', ci > 0),
       chk('Lifts', l.skip ? 'Skipped' : plan.length ? done + '/' + plan.length : 'Rest', !l.skip && plan.length > 0 && done === plan.length),
